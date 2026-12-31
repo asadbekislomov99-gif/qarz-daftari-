@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Qarz Daftari</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0B0D10;
+      --card: #15181E;
+      --card-2: #1C2028;
+      --text: #F3F4F6;
+      --muted: #9CA3AF;
+      --primary: #2563EB;
+      --green: #10B981;
+      --orange: #F97316;
+      --red: #EF4444;
+      --border: #262B35;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; min-height: 100vh; }
+    .container { max-width: 480px; margin: 0 auto; padding: 14px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .store-name { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .pro-badge { background: rgba(245, 158, 11, 0.15); color: #F59E0B; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .search { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 12px 14px; border-radius: 14px; font-size: 14px; outline: none; margin-bottom: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+    .balance-header { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+    .balance-header a { color: #3B82F6; text-decoration: none; font-weight: 600; }
+    .balance-value { font-size: 30px; font-weight: 800; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .eye-btn { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .stat-num { font-size: 18px; font-weight: 700; }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .action-btn { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 6px; color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 11px; text-align: center; cursor: pointer; }
+    .action-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .section-title { font-size: 16px; font-weight: 700; margin: 14px 0 10px; }
+    .client-item { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .client-name { font-weight: 600; font-size: 15px; }
+    .client-phone { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .client-amount { font-weight: 700; font-size: 15px; color: var(--orange); text-align: right; }
+    .mini-actions { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end; }
+    .mini-btn { background: var(--card-2); border: 1px solid var(--border); color: var(--text); font-size: 11px; padding: 4px 8px; border-radius: 8px; text-decoration: none; cursor: pointer; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0F1217; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 6px 12px; max-width: 480px; margin: 0 auto; }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    .nav-btn.active { color: #3B82F6; font-weight: 600; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: flex-end; justify-content: center; z-index: 50; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--card); width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 18px; border-top: 1px solid var(--border); }
+    .modal h3 { margin-bottom: 12px; }
+    .input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 12px; border-radius: 12px; margin-bottom: 10px; font-size: 14px; }
+    .btn { width: 100%; background: var(--primary); color: #fff; border: none; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-secondary { background: var(--card-2); margin-top: 8px; }
+    .page { display: none; }
+    .page.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="store-name">🏪 <span id="storeTitle">Mening do‘konim</span></div>
+      <div class="pro-badge">★ Mini App</div>
+    </div>
+
+    <div id="page-home" class="page active">
+      <input type="text" class="search" id="searchInput" placeholder="Qidiruv: mijoz yoki telefon..." oninput="render()" />
+      <div class="card">
+        <div class="balance-header">
+          <span>Sizga qarzdorlar</span>
+          <a href="#" onclick="switchPage('stats'); return false;">Statistika ›</a>
+        </div>
+        <div class="balance-value">
+          <span id="totalDebt">0</span> <span style="font-size:16px; color:var(--muted);">UZS</span>
+          <button class="eye-btn" onclick="toggleHide()">👁</button>
+        </div>
+        <div class="stats-row">
+          <div><div class="stat-num" id="debtorCount">0</div><div class="stat-label">qarzdor</div></div>
+          <div><div class="stat-num" id="txCount">0</div><div class="stat-label">amallar</div></div>
+          <div><div class="stat-num" id="paidToday">0</div><div class="stat-label">to‘lovlar</div></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="action-btn" onclick="openModal('debt')">
+          <div class="action-icon" style="background:rgba(249,115,22,0.18); color:var(--orange);">↗</div>
+          <span>Qarz yozish</span>
+        </button>
+        <button class="action-btn" onclick="openModal('pay')">
+          <div class="action-icon" style="background:rgba(16,185,129,0.18); color:var(--green);">✓</div>
+          <span>To‘lov olish</span>
+        </button>
+        <button class="action-btn" onclick="switchPage('clients')">
+          <div class="action-icon" style="background:rgba(37,99,235,0.18); color:#3B82F6;">👥</div>
+          <span>Mijozlar</span>
+        </button>
+        <button class="action-btn" onclick="switchPage('history')">
+          <div class="action-icon" style="background:rgba(156,163,175,0.18); color:var(--text);">↺</div>
+          <span>Tarix</span>
+        </button>
+      </div>
+
+      <div class="section-title">Qarzdorlar ro‘yxati</div>
+      <div id="homeList"></div>
+    </div>
+
+    <div id="page-clients" class="page">
+      <div class="section-title">Barcha mijozlar</div>
+      <div id="clientsList"></div>
+    </div>
+
+    <div id="page-history" class="page">
+      <div class="section-title">Amallar tarixi</div>
+      <div id="historyList"></div>
+    </div>
+
+    <div id="page-stats" class="page">
+      <div class="section-title">Statistika va Sozlamalar</div>
+      <div class="card">
+        <label style="font-size:12px; color:var(--muted);">Do‘kon nomi</label>
+        <input class="input" id="storeInput" placeholder="Do‘kon nomini kiriting" style="margin-top:6px;" />
+        <button class="btn" onclick="saveStoreName()">Saqlash</button>
+        <button class="btn btn-secondary" onclick="clearAllData()" style="color:var(--red);">Barcha ma'lumotlarni tozalash</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="switchPage('home', this)"><span>🏠</span><span>Asosiy</span></button>
+    <button class="nav-btn" onclick="switchPage('clients', this)"><span>👥</span><span>Mijozlar</span></button>
+    <button class="nav-btn" onclick="switchPage('history', this)"><span>↺</span><span>Tarix</span></button>
+    <button class="nav-btn" onclick="switchPage('stats', this)"><span>⚙️</span><span>Sozlama</span></button>
+  </div>
+
+  <div class="modal-bg" id="modal">
+    <div class="modal">
+      <h3 id="modalTitle">Qarz yozish</h3>
+      <input class="input" id="mName" placeholder="Mijoz ismi (masalan: Sardor)" />
+      <input class="input" id="mPhone" placeholder="Telefon (+998901234567)" />
+      <input class="input" id="mAmount" type="number" placeholder="Summa (UZS)" />
+      <input class="input" id="mNote" placeholder="Izoh (ixtiyoriy)" />
+      <button class="btn" onclick="submitTx()">Saqlash</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Bekor qilish</button>
+    </div>
+  </div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    let state = JSON.parse(localStorage.getItem('qarz_daftari_v1')) || {
+      storeName: 'Mening do‘konim',
+      hidden: false,
+      txs: [
+        { id: 1, type: 'debt', name: 'Azizbek', phone: '+998901234567', amount: 250000, note: 'Mahsulot', date: new Date().toLocaleString('uz-UZ') }
+      ]
+    };
+    let currentType = 'debt';
+
+    function save() { localStorage.setItem('qarz_daftari_v1', JSON.stringify(state)); render(); }
+    function fmt(n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+    function toggleHide() { state.hidden = !state.hidden; save(); }
+    function openModal(type) {
+      currentType = type;
+      document.getElementById('modalTitle').innerText = type === 'debt' ? 'Qarz yozish' : 'To‘lov olish';
+      document.getElementById('modal').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+    function submitTx() {
+      const name = document.getElementById('mName').value.trim();
+      const phone = document.getElementById('mPhone').value.trim() || '+998';
+      const amount = parseInt(document.getElementById('mAmount').value, 10);
+      const note = document.getElementById('mNote').value.trim();
+      if (!name || !amount || amount <= 0) return alert('Ism va summani to‘g‘ri kiriting!');
+      state.txs.unshift({ id: Date.now(), type: currentType, name, phone, amount, note, date: new Date().toLocaleString('uz-UZ') });
+      document.getElementById('mName').value = '';
+      document.getElementById('mPhone').value = '';
+      document.getElementById('mAmount').value = '';
+      document.getElementById('mNote').value = '';
+      closeModal();
+      save();
+    }
+
+    function saveStoreName() {
+      const v = document.getElementById('storeInput').value.trim();
+      if (v) { state.storeName = v; save(); alert('Saqlandi!'); }
+    }
+
+    function clearAllData() {
+      if (confirm('Rostdan ham barcha ma’lumotlarni o‘chirmoqchimisiz?')) {
+        state.txs = [];
+        save();
+      }
+    }
+
+    function switchPage(page, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + page).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function render() {
+      document.getElementById('storeTitle').innerText = state.storeName;
+      document.getElementById('storeInput').value = state.storeName;
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+
+      const map = {};
+      let payCount = 0;
+      state.txs.forEach(t => {
+        if (t.type === 'pay') payCount++;
+        const k = t.name.toLowerCase();
+        if (!map[k]) map[k] = { name: t.name, phone: t.phone, balance: 0 };
+        map[k].balance += (t.type === 'debt' ? t.amount : -t.amount);
+        if (t.phone && t.phone.length > 5) map[k].phone = t.phone;
+      });
+
+      const clients = Object.values(map).filter(c =>
+        c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q)
+      );
+      const debtors = clients.filter(c => c.balance > 0);
+      const total = debtors.reduce((s, c) => s + c.balance, 0);
+
+      document.getElementById('totalDebt').innerText = state.hidden ? '••••••' : fmt(total);
+      document.getElementById('debtorCount').innerText = debtors.length;
+      document.getElementById('txCount').innerText = state.txs.length;
+      document.getElementById('paidToday').innerText = payCount;
+
+      const makeClientHtml = (c) => {
+        const smsText = encodeURIComponent(`Assalomu alaykum, ${c.name}. "${state.storeName}" do‘konidan ${fmt(c.balance)} UZS qarzingiz borligini eslatib o‘tamiz.`);
+        return `
+          <div class="client-item">
+            <div>
+              <div class="client-name">${c.name}</div>
+              <div class="client-phone">${c.phone}</div>
+            </div>
+            <div>
+              <div class="client-amount" style="color:${c.balance > 0 ? 'var(--orange)' : 'var(--green)'}">${fmt(c.balance)} UZS</div>
+              ${c.balance > 0 ? `<div class="mini-actions">
+                <a class="mini-btn" href="tel:${c.phone}">📞 Qo‘ng‘iroq</a>
+                <a class="mini-btn" href="sms:${c.phone}?body=${smsText}">💬 SMS</a>
+              </div>` : ''}
+            </div>
+          </div>`;
+      };
+
+      document.getElementById('homeList').innerHTML = debtors.length ? debtors.map(makeClientHtml).join('') : '<div style="color:var(--muted); font-size:13px;">Qarzdorlar yo‘q.</div>';
+      document.getElementById('clientsList').innerHTML = clients.length ? clients.map(makeClientHtml).join('') : '<div style="color:var(--muted); font-size:13px;">Mijozlar yo‘q.</div>';
+      document.getElementById('historyList').innerHTML = state.txs.length ? state.txs.map(t => `
+        <div class="client-item">
+          <div>
+            <div class="client-name">${t.name} <span style="font-size:11px; color:var(--muted);">(${t.type === 'debt' ? 'Qarz' : 'To‘lov'})</span></div>
+            <div class="client-phone">${t.date}${t.note ? ' · ' + t.note : ''}</div>
+          </div>
+          <div class="client-amount" style="color:${t.type === 'debt' ? 'var(--orange)' : 'var(--green)'}">${t.type === 'debt' ? '+' : '-'}${fmt(t.amount)}</div>
+        </div>`).join('') : '<div style="color:var(--muted); font-size:13px;">Tarix bo‘sh.</div>';
+    }
+
+    render();
+  </script>
+</body>
+</html>
