@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Qarz Daftari v2.0</title>
+  <title>Qarz Daftari v2.1</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -41,7 +41,7 @@
     .action-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
     .section-title { font-size: 15px; font-weight: 700; margin: 12px 0 8px; display: flex; justify-content: space-between; align-items: center; }
     .client-item { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
-    .client-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .client-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; cursor: pointer; }
     .client-name { font-weight: 700; font-size: 15px; }
     .client-phone { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .client-amount { font-weight: 800; font-size: 15px; text-align: right; }
@@ -51,15 +51,17 @@
     .mini-btn.close-btn { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: var(--green); }
     .mini-btn.add-btn { background: rgba(249, 115, 22, 0.15); border-color: rgba(249, 115, 22, 0.4); color: var(--orange); }
     .mini-btn.adv-btn { background: rgba(139, 92, 246, 0.15); border-color: rgba(139, 92, 246, 0.4); color: #A78BFA; }
+    .mini-btn.hist-btn { background: rgba(37, 99, 235, 0.15); border-color: rgba(37, 99, 235, 0.4); color: #60A5FA; }
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0F1217; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 6px 12px; max-width: 480px; margin: 0 auto; z-index: 40; }
     .nav-btn { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
     .nav-btn.active { color: #3B82F6; font-weight: 600; }
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: flex-end; justify-content: center; z-index: 50; }
     .modal-bg.open { display: flex; }
     .modal { background: var(--card); width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 18px; border-top: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
-    .modal h3 { margin-bottom: 12px; font-size: 17px; }
+    .modal h3 { margin-bottom: 12px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
     .input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 12px; border-radius: 12px; margin-bottom: 10px; font-size: 14px; outline: none; }
     .input:focus { border-color: var(--primary); }
+    .input-label { font-size: 11px; color: var(--muted); margin: 2px 0 4px; display: block; }
     .btn { width: 100%; background: var(--primary); color: #fff; border: none; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 4px; }
     .btn-secondary { background: var(--card-2); margin-top: 8px; }
     .suggestions { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; margin: -6px 0 10px; max-height: 130px; overflow-y: auto; display: none; }
@@ -68,6 +70,12 @@
     .page { display: none; }
     .page.active { display: block; }
     .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #10B981; color: #052e16; font-weight: 700; font-size: 13px; padding: 10px 16px; border-radius: 999px; z-index: 100; display: none; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+    .tx-row { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tx-type { font-size: 12px; font-weight: 700; }
+    .tx-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .tx-note { font-size: 12px; color: #D1D5DB; margin-top: 3px; }
+    .del-tx { background: none; border: none; color: var(--muted); font-size: 14px; cursor: pointer; padding: 4px; }
+    .client-summary { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
   </style>
 </head>
 <body>
@@ -76,7 +84,7 @@
   <div class="container">
     <div class="topbar">
       <div class="store-name">🏪 <span id="storeTitle">Mening do‘konim</span></div>
-      <div class="pro-badge">v2.0</div>
+      <div class="pro-badge">v2.1</div>
     </div>
 
     <!-- ASOSIY SAHIFA -->
@@ -135,18 +143,18 @@
       <div id="clientsList"></div>
     </div>
 
-    <!-- TARIX -->
+    <!-- UMUMIY TARIX -->
     <div id="page-history" class="page">
-      <div class="section-title">Amallar tarixi</div>
+      <div class="section-title">Barcha amallar tarixi</div>
       <div id="historyList"></div>
     </div>
 
-    <!-- SOZLAMALAR VA KOMPYUTERDA SAQLASH -->
+    <!-- SOZLAMALAR -->
     <div id="page-stats" class="page">
       <div class="section-title">Sozlamalar va Zaxira nusxa</div>
       <div class="card">
-        <label style="font-size:12px; color:var(--muted);">Do‘kon nomi</label>
-        <input class="input" id="storeInput" placeholder="Do‘kon nomini kiriting" style="margin-top:6px;" />
+        <label class="input-label">Do‘kon nomi</label>
+        <input class="input" id="storeInput" placeholder="Do‘kon nomini kiriting" />
         <button class="btn" onclick="saveStoreName()">Nomni saqlash</button>
       </div>
 
@@ -184,9 +192,33 @@
       <div class="suggestions" id="suggestions"></div>
       <input class="input" id="mPhone" placeholder="Telefon (+998901234567)" />
       <input class="input" id="mAmount" type="text" inputmode="numeric" placeholder="Summa (masalan: 200 000)" oninput="formatAmountInput(this)" />
-      <input class="input" id="mNote" placeholder="Izoh (masalan: nima oldi)" />
+      <label class="input-label">Sana (qachon olingan / berilgan)</label>
+      <input class="input" id="mDate" type="date" />
+      <input class="input" id="mNote" placeholder="Izoh (masalan: nima oldi / avans izohi)" />
       <button class="btn" id="modalSubmitBtn" onclick="submitTx()">Saqlash</button>
       <button class="btn btn-secondary" onclick="closeModal()">Bekor qilish</button>
+    </div>
+  </div>
+
+  <!-- MIJOZ SHAXSIY TARIXI OYNASI -->
+  <div class="modal-bg" id="clientModal">
+    <div class="modal">
+      <h3>
+        <span id="cmName">Mijoz tarixi</span>
+        <button class="del-tx" onclick="closeClientModal()" style="font-size:18px;">✕</button>
+      </h3>
+      <div class="client-summary">
+        <div>
+          <div style="font-size:12px; color:var(--muted);" id="cmPhone">Telefon</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;" id="cmCount">0 ta amal</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px; color:var(--muted);">Joriy holat</div>
+          <div style="font-size:17px; font-weight:800;" id="cmBalance">0 UZS</div>
+        </div>
+      </div>
+      <div id="cmHistoryList"></div>
+      <button class="btn btn-secondary" onclick="closeClientModal()">Yopish</button>
     </div>
   </div>
 
@@ -201,12 +233,16 @@
       hidden: false,
       txs: []
     };
-    let currentMode = 'customer'; // 'customer' | 'mydebt'
-    let currentType = 'debt';     // 'debt' | 'pay' | 'advance' | 'advance_spend' | 'my_debt_add' | 'my_debt_pay'
+    let currentMode = 'customer';
+    let currentType = 'debt';
+    let activeClientName = null;
 
     function save() {
       localStorage.setItem('qarz_daftari_v2', JSON.stringify(state));
       render();
+      if (activeClientName && document.getElementById('clientModal').classList.contains('open')) {
+        openClientHistory(activeClientName);
+      }
     }
     function fmt(n) {
       return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -217,6 +253,10 @@
     function formatAmountInput(el) {
       const digits = el.value.replace(/\D/g, '');
       el.value = digits ? fmt(parseInt(digits, 10)) : '';
+    }
+    function todayISO() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10);
     }
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -248,17 +288,94 @@
       my_debt_pay: 'Qarzimni to‘ladim / yopdim'
     };
 
+    const typeInfo = {
+      debt: { label: 'Qarz oldi', color: 'var(--orange)', sign: '+' },
+      pay: { label: 'To‘lov qildi', color: 'var(--green)', sign: '−' },
+      advance: { label: 'Avans berdi', color: '#A78BFA', sign: '+' },
+      advance_spend: { label: 'Avansdan narsa oldi', color: '#60A5FA', sign: '−' },
+      my_debt_add: { label: 'Men qarz oldim', color: 'var(--orange)', sign: '+' },
+      my_debt_pay: { label: 'Men qarz uzdim', color: 'var(--green)', sign: '−' }
+    };
+
     function openModal(type, preName = '', prePhone = '', preAmount = '', preNote = '') {
       currentType = type;
       document.getElementById('modalTitle').innerText = typeTitles[type] || 'Amal kiritish';
       document.getElementById('mName').value = preName;
       document.getElementById('mPhone').value = prePhone;
       document.getElementById('mAmount').value = preAmount ? fmt(preAmount) : '';
+      document.getElementById('mDate').value = todayISO();
       document.getElementById('mNote').value = preNote;
       document.getElementById('suggestions').style.display = 'none';
       document.getElementById('modal').classList.add('open');
     }
     function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+    function openClientHistory(name) {
+      activeClientName = name;
+      const key = name.toLowerCase();
+      const clientTxs = state.txs.filter(t => t.name.toLowerCase() === key);
+      let phone = '', custDebt = 0, myDebt = 0;
+      clientTxs.forEach(t => {
+        if (t.phone && t.phone.length > 5 && !phone) phone = t.phone;
+        if (t.type === 'debt') custDebt += t.amount;
+        else if (t.type === 'pay') custDebt -= t.amount;
+        else if (t.type === 'advance') custDebt -= t.amount;
+        else if (t.type === 'advance_spend') custDebt += t.amount;
+        else if (t.type === 'my_debt_add') myDebt += t.amount;
+        else if (t.type === 'my_debt_pay') myDebt -= t.amount;
+      });
+
+      document.getElementById('cmName').innerText = name;
+      document.getElementById('cmPhone').innerText = phone || 'Raqam kiritilmagan';
+      document.getElementById('cmCount').innerText = `${clientTxs.length} ta amal`;
+
+      const balEl = document.getElementById('cmBalance');
+      if (currentMode === 'mydebt' && myDebt > 0) {
+        balEl.innerText = `${fmt(myDebt)} UZS qarzim`;
+        balEl.style.color = 'var(--orange)';
+      } else if (custDebt > 0) {
+        balEl.innerText = `${fmt(custDebt)} UZS qarz`;
+        balEl.style.color = 'var(--orange)';
+      } else if (custDebt < 0) {
+        balEl.innerText = `+${fmt(Math.abs(custDebt))} UZS avans`;
+        balEl.style.color = '#A78BFA';
+      } else {
+        balEl.innerText = '0 UZS (yopilgan)';
+        balEl.style.color = 'var(--green)';
+      }
+
+      document.getElementById('cmHistoryList').innerHTML = clientTxs.length
+        ? clientTxs.map(t => {
+            const info = typeInfo[t.type] || { label: t.type, color: 'var(--text)', sign: '' };
+            return `<div class="tx-row">
+              <div style="flex:1;">
+                <div class="tx-type" style="color:${info.color}">${info.label}</div>
+                <div class="tx-date">📅 ${t.date}</div>
+                ${t.note ? `<div class="tx-note">📝 ${t.note}</div>` : ''}
+              </div>
+              <div style="text-align:right; font-weight:800; color:${info.color}; font-size:14px;">
+                ${info.sign}${fmt(t.amount)}
+              </div>
+              <button class="del-tx" title="O‘chirish" onclick="deleteTx(${t.id})">🗑</button>
+            </div>`;
+          }).join('')
+        : '<div style="color:var(--muted); font-size:13px; text-align:center; padding:16px;">Hali tarix yo‘q.</div>';
+
+      document.getElementById('clientModal').classList.add('open');
+    }
+
+    function closeClientModal() {
+      activeClientName = null;
+      document.getElementById('clientModal').classList.remove('open');
+    }
+
+    function deleteTx(id) {
+      if (confirm('Ushbu yozuvni o‘chirmoqchimisiz?')) {
+        state.txs = state.txs.filter(t => t.id !== id);
+        save();
+        showToast('Yozuv o‘chirildi');
+      }
+    }
 
     function getAllPeopleMap() {
       const map = {};
@@ -297,208 +414,8 @@
       const phone = document.getElementById('mPhone').value.trim() || '';
       const amount = parseAmt(document.getElementById('mAmount').value);
       const note = document.getElementById('mNote').value.trim();
-      if (!name || amount <= 0) return alert('Ism va summani to‘g‘ri kiriting!');
+      const dVal = document.getElementById('mDate').value;
+      const nowTime = new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+      const dateStr = dVal ? `${dVal.split('-').reverse().join('.')} · ${nowTime}` : new Date().toLocaleString('uz-UZ');
 
-      state.txs.unshift({
-        id: Date.now(),
-        type: currentType,
-        name, phone, amount, note,
-        date: new Date().toLocaleString('uz-UZ')
-      });
-      closeModal();
-      save();
-      showToast('Muvaffaqiyatli saqlandi!');
-    }
-
-    function copyAndNotify(text, label) {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).catch(() => {});
-      }
-      showToast(label);
-    }
-
-    function saveStoreName() {
-      const v = document.getElementById('storeInput').value.trim();
-      if (v) { state.storeName = v; save(); showToast('Do‘kon nomi saqlandi!'); }
-    }
-
-    function exportData() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `qarz-daftari-backup-${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Zaxira fayl yuklab olindi!');
-    }
-
-    function importData(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          if (data && Array.isArray(data.txs)) {
-            state = data;
-            save();
-            showToast('Ma’lumotlar tiklandi!');
-          } else {
-            alert('Fayl formati noto‘g‘ri!');
-          }
-        } catch (err) {
-          alert('Faylni o‘qishda xatolik!');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function clearAllData() {
-      if (confirm('Rostdan ham barcha ma’lumotlarni o‘chirmoqchimisiz?')) {
-        state.txs = [];
-        save();
-        showToast('Baza tozalandi');
-      }
-    }
-
-    function switchPage(page, btn) {
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.getElementById('page-' + page).classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      render();
-    }
-
-    function render() {
-      document.getElementById('storeTitle').innerText = state.storeName;
-      document.getElementById('storeInput').value = state.storeName;
-      const q = (document.getElementById('searchInput').value || '').toLowerCase();
-      const q2 = (document.getElementById('clientSearch').value || '').toLowerCase();
-
-      const map = {};
-      state.txs.forEach(t => {
-        const k = t.name.toLowerCase();
-        if (!map[k]) map[k] = { name: t.name, phone: t.phone || '', custDebt: 0, myDebt: 0 };
-        if (t.phone && t.phone.length > 5) map[k].phone = t.phone;
-        if (t.type === 'debt') map[k].custDebt += t.amount;
-        else if (t.type === 'pay') map[k].custDebt -= t.amount;
-        else if (t.type === 'advance') map[k].custDebt -= t.amount;
-        else if (t.type === 'advance_spend') map[k].custDebt += t.amount;
-        else if (t.type === 'my_debt_add') map[k].myDebt += t.amount;
-        else if (t.type === 'my_debt_pay') map[k].myDebt -= t.amount;
-      });
-
-      const allPeople = Object.values(map);
-      const filteredHome = allPeople.filter(c =>
-        c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q)
-      );
-
-      let totalMain = 0, totalAdvance = 0, activeCount = 0;
-      allPeople.forEach(c => {
-        if (currentMode === 'customer') {
-          if (c.custDebt > 0) { totalMain += c.custDebt; activeCount++; }
-          else if (c.custDebt < 0) { totalAdvance += Math.abs(c.custDebt); }
-        } else {
-          if (c.myDebt > 0) { totalMain += c.myDebt; activeCount++; }
-        }
-      });
-
-      document.getElementById('totalDebt').innerText = state.hidden ? '••••••' : fmt(totalMain);
-      document.getElementById('statCount').innerText = activeCount;
-      document.getElementById('statAdvance').innerText = state.hidden ? '•••' : fmt(totalAdvance);
-      document.getElementById('txCount').innerText = state.txs.length;
-
-      const makeCard = (c, mode) => {
-        const val = mode === 'customer' ? c.custDebt : c.myDebt;
-        const safeName = c.name.replace(/'/g, "\\'");
-        const safePhone = c.phone.replace(/'/g, "\\'");
-        const smsText = `Assalomu alaykum, ${c.name}. "${state.storeName}" do‘konidan ${fmt(Math.abs(val))} UZS qarzingiz borligini eslatib o‘tamiz.`;
-        const encodedSms = encodeURIComponent(smsText);
-
-        let badge = '', amtColor = 'var(--muted)', amtText = '0 UZS';
-        if (val > 0) {
-          badge = `<span class="client-badge" style="background:rgba(249,115,22,0.15);color:var(--orange);">${mode === 'customer' ? 'Qarzdor' : 'Qarzim bor'}</span>`;
-          amtColor = 'var(--orange)';
-          amtText = `${fmt(val)} UZS`;
-        } else if (val < 0 && mode === 'customer') {
-          badge = `<span class="client-badge" style="background:rgba(139,92,246,0.15);color:#A78BFA;">Avans / Depozit</span>`;
-          amtColor = '#A78BFA';
-          amtText = `+${fmt(Math.abs(val))} UZS`;
-        } else {
-          badge = `<span class="client-badge" style="background:rgba(16,185,129,0.15);color:var(--green);">Yopilgan</span>`;
-          amtColor = 'var(--green)';
-        }
-
-        let btns = '';
-        if (mode === 'customer') {
-          if (val > 0) {
-            btns += `<button class="mini-btn close-btn" onclick="openModal('pay','${safeName}','${safePhone}',${val},'To‘liq yopildi')">✓ To‘liq yopish</button>`;
-            btns += `<button class="mini-btn add-btn" onclick="openModal('debt','${safeName}','${safePhone}')">+ Qarz</button>`;
-          } else if (val < 0) {
-            btns += `<button class="mini-btn adv-btn" onclick="openModal('advance_spend','${safeName}','${safePhone}','','Narsa oldi')">🛒 Avansdan ayirish</button>`;
-            btns += `<button class="mini-btn" onclick="openModal('advance','${safeName}','${safePhone}')">+ Avans qo‘shish</button>`;
-          } else {
-            btns += `<button class="mini-btn add-btn" onclick="openModal('debt','${safeName}','${safePhone}')">+ Qarz</button>`;
-            btns += `<button class="mini-btn adv-btn" onclick="openModal('advance','${safeName}','${safePhone}')">+ Avans</button>`;
-          }
-          if (c.phone) {
-            btns += `<a class="mini-btn" href="tel:${c.phone}" onclick="copyAndNotify('${safePhone}','Raqam nusxalandi: ${safePhone}')">📞</a>`;
-            if (val > 0) {
-              btns += `<a class="mini-btn" href="sms:${c.phone}?body=${encodedSms}" onclick="copyAndNotify('${smsText.replace(/'/g, "\\'")}','SMS matni nusxalandi!')">💬 SMS</a>`;
-            }
-          }
-        } else {
-          if (val > 0) {
-            btns += `<button class="mini-btn close-btn" onclick="openModal('my_debt_pay','${safeName}','${safePhone}',${val},'Qarzimni yopdim')">✓ Yopish</button>`;
-            btns += `<button class="mini-btn add-btn" onclick="openModal('my_debt_add','${safeName}','${safePhone}')">+ Yana oldim</button>`;
-          }
-        }
-
-        return `<div class="client-item">
-          <div class="client-top">
-            <div>
-              <div class="client-name">${c.name}</div>
-              <div class="client-phone">${c.phone || 'Raqam kiritilmagan'}</div>
-              ${badge}
-            </div>
-            <div class="client-amount" style="color:${amtColor}">${amtText}</div>
-          </div>
-          <div class="client-actions">${btns}</div>
-        </div>`;
-      };
-
-      const activeList = filteredHome.filter(c => currentMode === 'customer' ? c.custDebt !== 0 : c.myDebt > 0);
-      document.getElementById('homeList').innerHTML = activeList.length
-        ? activeList.map(c => makeCard(c, currentMode)).join('')
-        : '<div style="color:var(--muted); font-size:13px; text-align:center; padding:18px;">Hozircha faol yozuvlar yo‘q.</div>';
-
-      const filteredAll = allPeople.filter(c =>
-        c.name.toLowerCase().includes(q2) || c.phone.toLowerCase().includes(q2)
-      );
-      document.getElementById('clientsList').innerHTML = filteredAll.length
-        ? filteredAll.map(c => makeCard(c, 'customer')).join('')
-        : '<div style="color:var(--muted); font-size:13px; text-align:center; padding:18px;">Mijozlar topilmadi.</div>';
-
-      const typeLabel = {
-        debt: 'Qarz (+)', pay: 'To‘lov (−)', advance: 'Avans (+)',
-        advance_spend: 'Avansdan olindi (−)', my_debt_add: 'Qarz oldim (+)', my_debt_pay: 'Qarz uzdim (−)'
-      };
-      document.getElementById('historyList').innerHTML = state.txs.length
-        ? state.txs.map(t => {
-            const isMinus = ['pay', 'advance', 'my_debt_pay'].includes(t.type);
-            return `<div class="client-item" style="display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <div class="client-name">${t.name} <span style="font-size:11px; color:var(--muted);">· ${typeLabel[t.type] || t.type}</span></div>
-                <div class="client-phone">${t.date}${t.note ? ' · ' + t.note : ''}</div>
-              </div>
-              <div class="client-amount" style="color:${isMinus ? 'var(--green)' : 'var(--orange)'}">${isMinus ? '−' : '+'}${fmt(t.amount)}</div>
-            </div>`;
-          }).join('')
-        : '<div style="color:var(--muted); font-size:13px; text-align:center; padding:18px;">Tarix bo‘sh.</div>';
-    }
-
-    render();
-  </script>
-</body>
-</html>
+      if (!name || amount <= 0
